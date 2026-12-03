@@ -9,6 +9,9 @@ const globalErrorHandler=(err:any, req:Request, res:Response,next:NextFunction)=
     statusCode = 409;
     message = "Email already registered";
   }
+     if (statusCode === 500) {
+    message = "Internal Server Error";
+  }
   
     res.status(statusCode).json({
     success: false,
