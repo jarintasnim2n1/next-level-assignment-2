@@ -1,7 +1,7 @@
 import type { RequestHandler } from "express";
 import { authService } from "./auth.service";
 
-const register:RequestHandler= async(req, res, next)=>{
+const signup:RequestHandler= async(req, res, next)=>{
   try{
    const {name, email,password,role}=req.body;
      if (!name) {
@@ -70,7 +70,7 @@ const login:RequestHandler=async(req,res,next)=>{
        console.log("user token:",token);
         res.status(201).send({
         success:true,    
-        message:"User login successfully",
+        message:"Login successful",
         data: {token, user}
     })
     }catch(error:unknown){
@@ -82,4 +82,4 @@ const login:RequestHandler=async(req,res,next)=>{
     }
 }
 
-export const authController={register, login}
+export const authController={signup, login}

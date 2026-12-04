@@ -4,14 +4,15 @@ import type { JwtPayload } from "jsonwebtoken";
 
 
 const verifyToken:RequestHandler=async(req, res, next)=>{
-    const authHeader= req.headers.authorization;
+    const header= req.headers.authorization;
 
-    if(!authHeader){
+    if(!header){
         throw new Error("Access Denied! Token not found!")
     }
+    const token = header.startsWith("Bearer ") ? header.slice(7).trim() : header;
     try{
-     const decoded= jwtHelpers.verifyToken(authHeader);
-     console.log({decoded});
+     const decoded= jwtHelpers.verifyToken(header);
+    
      req.user= decoded as JwtPayload;
      next();
     }catch(error){

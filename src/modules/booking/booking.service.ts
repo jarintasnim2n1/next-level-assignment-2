@@ -4,7 +4,8 @@ import type { IBooking } from "./booking.interface";
 const createBooking=async(payload:IBooking,userId:number)=>{
    const  client= await pool.connect();
     const{event_id, tickets_booked}=payload;
-   await client.query("BEGIN");
+   try{
+    await client.query("BEGIN");
 
    const eventResult= await client.query("SELECT * FROM events WHERE id=$1 FOR UPDATE",[event_id]);
    const event=eventResult.rows[0];
@@ -14,7 +15,11 @@ const createBooking=async(payload:IBooking,userId:number)=>{
       error.statusCode = 404;
       throw error;
    }
-
+    if(event.organizer_id===userId){
+       const error = new Error("Organizers cannot book their own events");
+      error.statusCode = 403;
+      throw error;
+    }
     if (new Date(event.date) <= new Date()) {
       const error = new Error("Event has already passed");
       error.statusCode = 400;
@@ -38,6 +43,13 @@ const createBooking=async(payload:IBooking,userId:number)=>{
     )
     await client.query("COMMIT");
     return result.rows[0]
+   }catch(error){
+    await client.query("ROLLBACK");
+    throw error;
+   }
+   finally{
+    client.release();
+   }
 }
 
 const getMyBooking=async(userId:number)=>{
@@ -58,7 +70,7 @@ const getMyBooking=async(userId:number)=>{
     }))
 }
 
-const cancelBooking=async(bookingId:string)=>{
+const cancelBooking=async(bookingId:number, userId:number)=>{
     const client= await pool.connect();
    try{
      await client.query("BEGIN");
@@ -73,7 +85,11 @@ const cancelBooking=async(bookingId:string)=>{
       error.statusCode = 404;
       throw error;
     }
-
+    if(booking.attendee !=userId){
+       const error = new Error("Forbidden");
+      error.statusCode = 403;
+      throw error;
+    }
      if (booking.status === "cancelled") {
       const error = new Error("Booking is already cancelled");
       error.statusCode = 409;

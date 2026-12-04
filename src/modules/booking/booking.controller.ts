@@ -11,86 +11,55 @@ const createBooking:RequestHandler=async(req,res,next)=>{
       "SELECT organizer_id FROM events WHERE id = $1",
       [event_id]
     );
-    const event = eventResult.rows[0];
-
-    if (!event) {
-      const error=  new Error( "Event not found");
-      error.statusCode=404;
+   
+    if (!Number.isInteger(event_id) || event_id <= 0) {
+      const error=  new Error( "event_id must be a positive integer");
       throw error
     }
-    if (event.organizer_id === user.id) {
-      const error= new Error( "Organizers cannot book their own events");
-      error.statusCode=403;
+    if (!Number.isInteger(tickets_booked) || tickets_booked <= 0) {
+      const error= new Error( "tickets_booked must be greater than 0");
       throw error
     }
 
     const booking = await bookingService.createBooking(
-      req.body,
+      {event_id, tickets_booked},
       user.id
     );
 
     res.status(201).json({
       success:true,  
-      message: "Booking created successfully",
+      message: "Tickets booked successfully",
       data: booking,
     });
     }
-    catch(error:unknown){
-          res.send({
-        success:false,
-        message:error instanceof Error? error.message:"Something went wrong",
-        data:error
-    })
+    catch(error){
+        next(error)
     }
 
    
 }
 
-const getMyBooking:RequestHandler=async(req, res)=>{
+const getMyBooking:RequestHandler=async(req, res,next)=>{
     try{
-
+      const bookings = await bookingService.getMyBooking(req.user!.id);
+    res.status(200).json({ success: true, message: "Bookings retrieved successfully", data: bookings });
     }
-    catch(error:unknown){
-          res.send({
-        success:false,
-        message:error instanceof Error? error.message:"Something went wrong",
-        data:error
-    })
+    catch(error){
+          next(error);
     }
 
 }
 
-const cancelBooking:RequestHandler=async(req,res)=>{
+const cancelBooking:RequestHandler=async(req,res,next)=>{
     try{
-   const numeric = Number(req.params.id);
-    if (!Number.isInteger(numeric) || numeric <= 0) {
-      const error= new Error("Invalid booking id");
-      error.statusCode=400;
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      const error = new Error("Invalid booking id");
+      error.statusCode = 400;
       throw error;
     }
 
-    const user = req.user!;
-    const bookingId = String(numeric);
-
-
-    const bookingResult = await pool.query(
-      "SELECT attendee_id FROM bookings WHERE id = $1",
-      [bookingId]
-    );
-    const booking = bookingResult.rows[0];
-    if(!booking){
-        const error= new Error("Booking not found");
-        error.statusCode=404;
-        throw error
-    }
-
-    if(booking.attendee_id !==user.id){
-        const error=new Error("Forbidden");
-        error.statusCode=403;
-        throw error;
-    }
-
-    const cancelled=await bookingService.cancelBooking(bookingId);
+    const cancelled=await bookingService.cancelBooking(id, req.user!.id);
       res.status(200).json({
       success:true,  
       message: "Booking cancelled successfully",
@@ -98,12 +67,8 @@ const cancelBooking:RequestHandler=async(req,res)=>{
     });
     }
 
-    catch(error:unknown){
-          res.send({
-        success:false,
-        message:error instanceof Error? error.message:"Something went wrong",
-        data:error
-    })
+    catch(error){
+         next(error)
     }
 
 }

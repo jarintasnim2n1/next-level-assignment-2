@@ -3,7 +3,7 @@ import { authController } from "./auth.controller";
 
 const authRoute=Router();
 
-authRoute.post("/register", authController.register);
+authRoute.post("/signup", authController.register);
 authRoute.post("/login",authController.login);
 
 export default authRoute;

@@ -3,15 +3,15 @@ import { jwtHelpers } from "../../utils/jwtHelper";
 import { passwordHelpers } from "../../utils/passwordHelper";
 import type { IUser } from "./auth.interface";
 
-const register= async(payload:IUser)=>{
+const signup= async(payload:IUser)=>{
     const {name, email, role, password}=payload;
 
-    const hashPassword= passwordHelpers.hashPassword(password);
+    const hashPassword= await passwordHelpers.hashPassword(password);
     const result= await pool.query(`
          INSERT INTO users(name,email,password, role) VALUES($1,$2,$3,$4) RETURNING *
         `,[name, email, hashPassword, role]);
-     delete result.rows[0].password;   
-     return result.rows[0]
+       const { password: _, ...user } = result.rows[0];
+     return user;
 }
 
 const login=async(email:string, password:string)=>{
@@ -22,6 +22,7 @@ const login=async(email:string, password:string)=>{
 
     if(!user || !passwordHelpers.compareHash(password, user.password)){
         const error= new Error("Invalid Email or Password");
+        error.statusCode=401;
         throw error
     }
 
@@ -30,8 +31,8 @@ const login=async(email:string, password:string)=>{
         email:user.email,
         role:user.role
     })
-
-    return {user, token}
+   const { password: _, ...safeUser } = user;
+    return {user:safeUser, token}
 }
 
-export const authService={login, register}
+export const authService={login, signup}
