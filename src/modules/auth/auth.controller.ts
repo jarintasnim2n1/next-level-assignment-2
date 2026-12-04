@@ -33,19 +33,15 @@ const signup:RequestHandler= async(req, res, next)=>{
     
   }
 
-   const result = await authService.register(req.body);
+   const result = await authService.signup(req.body);
     res.status(201).send({
         success:true,
         message:"User Registered successfully",
         data: result
     })
 
-  }catch(error:unknown){
-    res.send({
-        success:false,
-        message:error instanceof Error? error.message:"Something went wrong",
-        data:error
-    })
+  }catch(error){
+   next(error)
   }
 }
 
@@ -73,12 +69,8 @@ const login:RequestHandler=async(req,res,next)=>{
         message:"Login successful",
         data: {token, user}
     })
-    }catch(error:unknown){
-       res.send({
-        success:false,
-        message:error instanceof Error? error.message:"Something went wrong",
-        data:error
-    })
+    }catch(error){
+         next(error)
     }
 }
 

@@ -20,7 +20,7 @@ const login=async(email:string, password:string)=>{
     )
     const user= isUserExists.rows[0];
 
-    if(!user || !passwordHelpers.compareHash(password, user.password)){
+    if(!user || !(await passwordHelpers.compareHash(password, user.password))){
         const error= new Error("Invalid Email or Password");
         error.statusCode=401;
         throw error
