@@ -62,12 +62,8 @@ const createEvent:RequestHandler=async(req,res,next)=>{
     message:"Event created successfully",
     data:event
   });
-    }catch(error:unknown){
-          res.send({
-        success:false,
-        message:error instanceof Error? error.message:"Something went wrong",
-        data:error
-    })
+    }catch(error){
+       next(error)
 }
 }
 const updateEvent:RequestHandler=async(req,res,next)=>{
@@ -77,7 +73,38 @@ const updateEvent:RequestHandler=async(req,res,next)=>{
      const id=Number(req.params.id);
      if(!Number.isInteger(id) ||id<=0){
         const error= new Error("Invalid event id");
+        error.statusCode=400;
+        throw error;
      }
+    const { title, description, category, date, location, total_seats, price } = req.body;
+         
+        const textFields = ["title", "description", "category", "date", "location"];
+        const allFields = [...textFields, "total_seats", "price"];
+          
+        const body=req.body;
+         if (allFields.every((field) => body[field] === undefined)) {
+          const error= new Error("No fields provided to update");
+          error.statusCode=400;
+          throw error;
+         }
+
+         if(textFields.some((field) => body[field] === "")){
+           const error= new Error("Fields cannot be empty");
+          error.statusCode=400;
+          throw error;
+         }
+
+          if (total_seats !== undefined && (!Number.isInteger(total_seats) || total_seats <= 0)) {
+            const error= new Error("total_seats must be greater than 0");
+          error.statusCode=400;
+          throw error;
+          }
+
+          if (price !== undefined && (typeof price !== "number" || price < 0)){
+             const error= new Error("price must be 0 or greater");
+          error.statusCode=400;
+          throw error;
+          }
         const findUser= await pool.query("SELECT * FROM events WHERE id=$1",[id]);
             const event=findUser.rows[0];
             if(!event){
@@ -92,7 +119,7 @@ const updateEvent:RequestHandler=async(req,res,next)=>{
              throw error;
           }
 
-          const result= await eventService.updateEvent(id,req.body);
+          const result= await eventService.updateEvent(id,req.user!.id,req.body);
 
           res.status(200).json({
             success:true,
@@ -100,29 +127,22 @@ const updateEvent:RequestHandler=async(req,res,next)=>{
             data:result
           })
      }
-    catch(error:unknown){
-          res.send({
-        success:false,
-        message:error instanceof Error? error.message:"Something went wrong",
-        data:error
-    })
+    catch(error){
+     next(error)
     }
 }
 
 const getAllEvents:RequestHandler=async(req,res,next)=>{
 try{
-    const result=await eventService.getAllEvents(req.query.search as string);
+    const search = typeof req.query.search === "string" ? req.query.search : undefined;
+    const result=await eventService.getAllEvents(search as string);
     res.status(200).json({
         success:true,
         message:"Events retrieved successfully",
         data:result
     })
-}catch(error:unknown){
- res.send({
-        success:false,
-        message:error instanceof Error? error.message:"Something went wrong",
-        data:error
-    })
+}catch(error){
+next(error)
 }
 
 }
@@ -130,13 +150,13 @@ try{
 const getEventById:RequestHandler=async(req, res, next)=>{
 
     try{
-      const numeric=Number(req.params.id );
-     if(!Number.isInteger(numeric) ||numeric<=0){
-        const error= new Error("Invalid event id");
-        error.statusCode=400;
-        throw error
-     } 
-     const id=req.params.id as string;
+      const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      const error = new Error("Invalid event id");
+      error.statusCode = 400;
+      throw error;
+    }
+    
      const result = await eventService.getEventById(id);
        res.status(200).json({
             success:true,
@@ -145,39 +165,29 @@ const getEventById:RequestHandler=async(req, res, next)=>{
           })
 
     }
-     catch(error:unknown){
-          res.send({
-        success:false,
-        message:error instanceof Error? error.message:"Something went wrong",
-        data:error
-    })
+     catch(error){
+         next(error)
     }
 }
 
 const deleteEvent:RequestHandler=async(req,res,next)=>{
     try{
-      const id=req.params.id as string;
+     const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      const error = new Error("Invalid event id");
+      error.statusCode = 400;
+      throw error;
+    }
 
-     const numeric=Number(req.params.id );
-     if(!Number.isInteger(numeric) ||numeric<=0){
-        const error= new Error("Invalid event id");
-        error.statusCode=400;
-        throw error
-     } 
-     
-     const result = await eventService.deleteEvent(id);
+     const result = await eventService.deleteEvent(id, req.user!.id);
        res.status(200).json({
             success:true,
             message:"Event deleted successfully",
             data:null
           })
     }
-    catch(error:unknown){
-          res.send({
-        success:false,
-        message:error instanceof Error? error.message:"Something went wrong",
-        data:error
-    })
+    catch(error){
+        next(error)
     }
 }
 
