@@ -54,7 +54,7 @@ const createBooking=async(payload:IBooking,userId:number)=>{
 
 const getMyBooking=async(userId:number)=>{
     const result= await pool.query(
-        `SELECT b.id,b.tickets_booked,b.total_price,b.status,b.created_at,e.id As event_id, e.title, e.date,e.location FROM bookings b JOIN events e ON e.id=b.event_id WHERE b.attendee_id=$1 ORDER BY b.created_at DESC)`,[userId]
+        `SELECT b.id,b.tickets_booked,b.total_price,b.status,b.created_at,e.id As event_id, e.title, e.date,e.location FROM bookings b JOIN events e ON e.id=b.event_id WHERE b.attendee_id=$1 ORDER BY b.created_at DESC`,[userId]
     )
     return result.rows.map((row)=>({
         id:row.id,
@@ -85,7 +85,7 @@ const cancelBooking=async(bookingId:number, userId:number)=>{
       error.statusCode = 404;
       throw error;
     }
-    if(booking.attendee !=userId){
+    if(booking.attendee_id !== userId){
        const error = new Error("Forbidden");
       error.statusCode = 403;
       throw error;
