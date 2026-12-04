@@ -2,14 +2,19 @@
       import { createRequire } from 'module';
       const require = createRequire(import.meta.url);
     
-"use strict";
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
-var __commonJS = (cb, mod) => function __require() {
+var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require : typeof Proxy !== "undefined" ? new Proxy(x, {
+  get: (a, b) => (typeof require !== "undefined" ? require : a)[b]
+}) : x)(function(x) {
+  if (typeof require !== "undefined") return require.apply(this, arguments);
+  throw Error('Dynamic require of "' + x + '" is not supported');
+});
+var __commonJS = (cb, mod) => function __require2() {
   try {
     return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
   } catch (e) {
@@ -35,7 +40,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 
 // node_modules/dotenv/dist/index.cjs
 var require_dist = __commonJS({
-  "node_modules/dotenv/dist/index.cjs"(exports2, module2) {
+  "node_modules/dotenv/dist/index.cjs"(exports, module) {
     "use strict";
     var j = (e, n) => () => {
       try {
@@ -59,7 +64,7 @@ var require_dist = __commonJS({
       N.exports = { parseBoolean: T, optionsFromEnv: U };
     });
     var P = j((ee, b) => {
-      var F = require("fs"), _ = require("path"), B = require("os"), { URL: L, fileURLToPath: Q } = require("url"), { parseBoolean: $, optionsFromEnv: I } = R(), G = /(?:^|^)\s*(?:export\s+)?([\w.-]+)(?:\s*=\s*?|:\s+?)(\s*'(?:\\'|[^'])*'|\s*"(?:\\"|[^"])*"|\s*`(?:\\`|[^`])*`|[^#\r\n]+)?\s*(?:#.*)?(?:$|$)/mg, y = new Uint8Array(256);
+      var F = __require("fs"), _ = __require("path"), B = __require("os"), { URL: L, fileURLToPath: Q } = __require("url"), { parseBoolean: $, optionsFromEnv: I } = R(), G = /(?:^|^)\s*(?:export\s+)?([\w.-]+)(?:\s*=\s*?|:\s+?)(\s*'(?:\\'|[^'])*'|\s*"(?:\\"|[^"])*"|\s*`(?:\\`|[^`])*`|[^#\r\n]+)?\s*(?:#.*)?(?:$|$)/mg, y = new Uint8Array(256);
       for (let e = 48; e <= 57; e++) y[e] = 1;
       for (let e = 65; e <= 90; e++) y[e] = 1;
       for (let e = 97; e <= 122; e++) y[e] = 1;
@@ -227,28 +232,28 @@ var require_dist = __commonJS({
       b.exports = A;
     });
     var m = P();
-    module2.exports = m;
-    module2.exports.config = m.config;
-    module2.exports.configDotenv = m.configDotenv;
-    module2.exports.parse = m.parse;
-    module2.exports.populate = m.populate;
+    module.exports = m;
+    module.exports.config = m.config;
+    module.exports.configDotenv = m.configDotenv;
+    module.exports.parse = m.parse;
+    module.exports.populate = m.populate;
   }
 });
 
 // src/app.ts
-var import_express4 = __toESM(require("express"));
-var import_cors = __toESM(require("cors"));
+import express from "express";
+import cors from "cors";
 
 // src/modules/auth/auth.route.ts
-var import_express = require("express");
+import { Router } from "express";
 
 // src/config/db.ts
-var import_pg = __toESM(require("pg"));
+import pg from "pg";
 
 // src/config/env.ts
-var import_dotenv = __toESM(require_dist());
-var import_path = __toESM(require("path"));
-import_dotenv.default.config({ path: import_path.default.join(process.cwd(), ".env") });
+var import_dotenv = __toESM(require_dist(), 1);
+import path from "path";
+import_dotenv.default.config({ path: path.join(process.cwd(), ".env") });
 var config = {
   port: process.env.PORT || 5e3,
   connection_string: process.env.DATABASE_URL,
@@ -257,28 +262,28 @@ var config = {
 };
 
 // src/config/db.ts
-var { Pool } = import_pg.default;
+var { Pool } = pg;
 var pool = new Pool({ connectionString: config.connection_string });
 
 // src/utils/jwtHelper.ts
-var import_jsonwebtoken = __toESM(require("jsonwebtoken"));
+import jwt from "jsonwebtoken";
 var generateToken = (payload) => {
-  return import_jsonwebtoken.default.sign(payload, config.jwt_secret, {
+  return jwt.sign(payload, config.jwt_secret, {
     expiresIn: "1d"
   });
 };
 var verifyToken = (token) => {
-  return import_jsonwebtoken.default.verify(token, config.jwt_secret);
+  return jwt.verify(token, config.jwt_secret);
 };
 var jwtHelpers = { generateToken, verifyToken };
 
 // src/utils/passwordHelper.ts
-var import_bcryptjs = __toESM(require("bcryptjs"));
+import bcrypt from "bcryptjs";
 var hashPassword = async (plainPassword) => {
-  return await import_bcryptjs.default.hash(plainPassword, 10);
+  return await bcrypt.hash(plainPassword, 10);
 };
 var compareHash = async (plainPassword, hashPassword2) => {
-  return await import_bcryptjs.default.compare(plainPassword, hashPassword2);
+  return await bcrypt.compare(plainPassword, hashPassword2);
 };
 var passwordHelpers = {
   hashPassword,
@@ -286,14 +291,14 @@ var passwordHelpers = {
 };
 
 // src/modules/auth/auth.service.ts
-var register = async (payload) => {
-  const { name, email, role, password } = payload;
-  const hashPassword2 = passwordHelpers.hashPassword(password);
+var signup = async (payload) => {
+  const { name, email, role = "attendee", password } = payload;
+  const hashPassword2 = await passwordHelpers.hashPassword(password);
   const result = await pool.query(`
          INSERT INTO users(name,email,password, role) VALUES($1,$2,$3,$4) RETURNING *
         `, [name, email, hashPassword2, role]);
-  delete result.rows[0].password;
-  return result.rows[0];
+  const { password: _, ...user } = result.rows[0];
+  return user;
 };
 var login = async (email, password) => {
   const isUserExists = await pool.query(
@@ -301,8 +306,9 @@ var login = async (email, password) => {
     [email]
   );
   const user = isUserExists.rows[0];
-  if (!user || !passwordHelpers.compareHash(password, user.password)) {
+  if (!user || !await passwordHelpers.compareHash(password, user.password)) {
     const error = new Error("Invalid Email or Password");
+    error.statusCode = 401;
     throw error;
   }
   const token = jwtHelpers.generateToken({
@@ -310,14 +316,15 @@ var login = async (email, password) => {
     email: user.email,
     role: user.role
   });
-  return { user, token };
+  const { password: _, ...safeUser } = user;
+  return { user: safeUser, token };
 };
-var authService = { login, register };
+var authService = { login, signup };
 
 // src/modules/auth/auth.controller.ts
-var register2 = async (req, res, next) => {
+var signup2 = async (req, res, next) => {
   try {
-    const { name, email, password, role } = req.body;
+    const { name, email, password, role } = req.body ?? {};
     if (!name) {
       return res.status(400).json({
         success: false,
@@ -346,23 +353,19 @@ var register2 = async (req, res, next) => {
         errors: [{ field: "role", message: "role must be attendee or organizer" }]
       });
     }
-    const result = await authService.register(req.body);
-    res.status(201).send({
+    const result = await authService.signup(req.body);
+    res.status(201).json({
       success: true,
-      message: "User Registered successfully",
+      message: "User registered successfully",
       data: result
     });
   } catch (error) {
-    res.send({
-      success: false,
-      message: error instanceof Error ? error.message : "Something went wrong",
-      data: error
-    });
+    next(error);
   }
 };
 var login2 = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body ?? {};
     if (!email) {
       return res.status(400).json({
         success: false,
@@ -378,52 +381,53 @@ var login2 = async (req, res, next) => {
       });
     }
     const { user, token } = await authService.login(email, password);
-    console.log("user token:", token);
-    res.status(201).send({
+    res.status(200).json({
       success: true,
-      message: "User login successfully",
+      message: "Login successful",
       data: { token, user }
     });
   } catch (error) {
-    res.send({
-      success: false,
-      message: error instanceof Error ? error.message : "Something went wrong",
-      data: error
-    });
+    next(error);
   }
 };
-var authController = { register: register2, login: login2 };
+var authController = {
+  signup: signup2,
+  login: login2
+};
 
 // src/modules/auth/auth.route.ts
-var authRoute = (0, import_express.Router)();
-authRoute.post("/register", authController.register);
+var authRoute = Router();
+authRoute.post("/signup", authController.signup);
 authRoute.post("/login", authController.login);
 var auth_route_default = authRoute;
 
 // src/modules/event/event.route.ts
-var import_express2 = require("express");
+import { Router as Router2 } from "express";
 
 // src/middleware/auth.middleware.ts
-var verifyToken2 = async (req, res, next) => {
-  const authHeader = req.headers.authorization;
-  if (!authHeader) {
-    throw new Error("Access Denied! Token not found!");
+var verifyToken2 = (req, res, next) => {
+  const header = req.headers.authorization;
+  if (!header) {
+    const error = new Error("Access Denied! Token not found!");
+    error.statusCode = 401;
+    return next(error);
   }
+  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : header;
   try {
-    const decoded = jwtHelpers.verifyToken(authHeader);
-    console.log({ decoded });
-    req.user = decoded;
-    next();
-  } catch (error) {
-    throw new Error("Invalid or expired token.");
+    req.user = jwtHelpers.verifyToken(token);
+  } catch {
+    const error = new Error("Invalid or expired token.");
+    error.statusCode = 401;
+    return next(error);
   }
+  next();
 };
 var authorizedRoles = (...roles) => {
   return (req, res, next) => {
     if (!req.user || !roles.includes(req.user.role)) {
-      const error = new Error("Forbidden:You don't have access");
+      const error = new Error("Forbidden: You don't have access");
       error.statusCode = 403;
-      throw error;
+      return next(error);
     }
     next();
   };
@@ -433,14 +437,13 @@ var authMiddleware = { verifyToken: verifyToken2, authorizedRoles };
 // src/modules/event/event.service.ts
 var createEvent = async (payload, organizerId) => {
   const { title, description, category, date, location, total_seats, price } = payload;
-  const available_seats = total_seats;
   const result = await pool.query(`
-    INSERT INTO events(title,description,category, date, location, total_seats,available_seats, price,organizer_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *
-    `, [title, description, category, date, location, total_seats, available_seats, price, organizerId]);
+    INSERT INTO events(title,description,category, date, location, total_seats,available_seats, price,organizer_id) VALUES($1,$2,$3,$4,$5,$6,$6,$7,$8) RETURNING *
+    `, [title, description, category, date, location, total_seats, price, organizerId]);
   return result.rows[0];
 };
 var getAllEvents = async (search) => {
-  let sql = `SELECT * FROM events`;
+  let sql = `SELECT * FROM events ORDER BY created_at DESC`;
   let params = [];
   if (search) {
     sql = `SELECT * FROM events WHERE title ILIKE $1 OR description ILIKE $1 ORDER BY created_at DESC`;
@@ -458,30 +461,44 @@ var getEventById = async (id) => {
     throw error;
   }
   const user = await pool.query("SELECT id,name,email FROM users WHERE id=$1", [event.organizer_id]);
-  const { created_at, updated_at, ...rest } = event;
-  return { ...rest, organizer: user.rows[0] };
+  return { ...event, organizer: user.rows[0] };
 };
-var updateEvent = async (id, payload) => {
+var updateEvent = async (id, userId, payload) => {
   const { title, description, category, date, location, total_seats, price } = payload;
-  let availableSeats = null;
-  if (total_seats !== void 0) {
-    const soldResult = await pool.query(
-      `
-             SELECT COALESCE(SUM(tickes_booked),0 )::int AS sold FROM bookings WHERE event_id=$1 AND status='confirmed'  
-            `,
-      [id]
-    );
-    const sold = soldResult.rows[0].sold;
-    const calculated = total_seats - sold;
-    if (calculated < 0) {
-      const error = new Error("total seats cannot be loweer than tickets already sold");
-      error.statusCode = 400;
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result1 = await client.query("SELECT * FROM events WHERE id=$1 FOR UPDATE", [id]);
+    const event = result1.rows[0];
+    if (!event) {
+      const error = new Error("Event not found");
+      error.statusCode = 404;
       throw error;
     }
-    availableSeats = calculated;
-  }
-  const result = await pool.query(
-    `UPDATE events
+    if (event.organizer_id !== userId) {
+      const error = new Error("Forbidden");
+      error.statusCode = 403;
+      throw error;
+    }
+    let availableSeats = null;
+    if (total_seats !== void 0) {
+      const soldResult = await client.query(
+        `
+             SELECT COALESCE(SUM(tickets_booked),0 )::int AS sold FROM bookings WHERE event_id=$1 AND status='confirmed'  
+            `,
+        [id]
+      );
+      const sold = soldResult.rows[0].sold;
+      const calculated = total_seats - sold;
+      if (calculated < 0) {
+        const error = new Error("total seats cannot be lower than tickets already sold");
+        error.statusCode = 400;
+        throw error;
+      }
+      availableSeats = calculated;
+    }
+    const result = await client.query(
+      `UPDATE events
         SET title = COALESCE($1, title),
             description = COALESCE($2, description),
             category = COALESCE($3, category),
@@ -493,29 +510,57 @@ var updateEvent = async (id, payload) => {
             updated_at = NOW()
       WHERE id = $9
       RETURNING *`,
-    [
-      title ?? null,
-      description ?? null,
-      category ?? null,
-      date ?? null,
-      location ?? null,
-      total_seats ?? null,
-      price ?? null,
-      availableSeats,
-      id
-    ]
-  );
-  return result.rows[0];
-};
-var deleteEvent = async (id) => {
-  const confirmed = await pool.query("SELECT id FROM bookings WHERE event_id=$1 AND status='confirmed' ", [id]);
-  if (confirmed.rowCount) {
-    const error = new Error("Cannot delete event with confirmed bookings");
-    error.statusCode = 400;
+      [
+        title ?? null,
+        description ?? null,
+        category ?? null,
+        date ?? null,
+        location ?? null,
+        total_seats ?? null,
+        price ?? null,
+        availableSeats,
+        id
+      ]
+    );
+    await client.query("COMMIT");
+    return result.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
     throw error;
+  } finally {
+    client.release();
   }
-  const result = await pool.query("DELETE FROM events WHERE id=$1", [id]);
-  return result.rows;
+};
+var deleteEvent = async (id, userId) => {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query("SELECT * FROM events WHERE id=$1 FOR UPDATE", [id]);
+    const event = result.rows[0];
+    if (!event) {
+      const error = new Error("Event not found");
+      error.statusCode = 404;
+      throw error;
+    }
+    if (event.organizer_id !== userId) {
+      const error = new Error("Forbidden");
+      error.statusCode = 403;
+      throw error;
+    }
+    const confirmed = await client.query("SELECT id FROM bookings WHERE event_id=$1 AND status='confirmed' ", [id]);
+    if (confirmed.rowCount) {
+      const error = new Error("Cannot delete event with confirmed bookings");
+      error.statusCode = 400;
+      throw error;
+    }
+    await client.query("DELETE FROM events WHERE id=$1", [id]);
+    await client.query("COMMIT");
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
 };
 var eventService = {
   createEvent,
@@ -528,7 +573,7 @@ var eventService = {
 // src/modules/event/event.controller.ts
 var createEvent2 = async (req, res, next) => {
   try {
-    const { title, description, category, date, location, total_seats, price } = req.body;
+    const { title, description, category, date, location, total_seats, price } = req.body ?? {};
     if (!title) {
       res.status(400).json({
         success: false,
@@ -569,7 +614,7 @@ var createEvent2 = async (req, res, next) => {
       });
       return;
     }
-    if (typeof total_seats !== "number" || total_seats <= 0) {
+    if (!Number.isInteger(total_seats) || total_seats <= 0) {
       res.status(400).json({
         success: false,
         message: "Validation Error",
@@ -592,71 +637,72 @@ var createEvent2 = async (req, res, next) => {
       data: event
     });
   } catch (error) {
-    res.send({
-      success: false,
-      message: error instanceof Error ? error.message : "Something went wrong",
-      data: error
-    });
+    next(error);
   }
 };
 var updateEvent2 = async (req, res, next) => {
   try {
-    const user = req.user;
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
       const error = new Error("Invalid event id");
-    }
-    const findUser = await pool.query("SELECT * FROM events WHERE id=$1", [id]);
-    const event = findUser.rows[0];
-    if (!event) {
-      const error = new Error("Event not found");
-      error.statusCode = 404;
+      error.statusCode = 400;
       throw error;
     }
-    if (user.role !== "organizer" || event.organizer_id !== user.id) {
-      const error = new Error("Forbidden");
-      error.statusCode = 403;
+    const body = req.body ?? {};
+    const { title, description, category, date, location, total_seats, price } = body;
+    const textFields = ["title", "description", "category", "date", "location"];
+    const allFields = [...textFields, "total_seats", "price"];
+    if (allFields.every((field) => body[field] === void 0)) {
+      const error = new Error("No fields provided to update");
+      error.statusCode = 400;
       throw error;
     }
-    const result = await eventService.updateEvent(id, req.body);
+    if (textFields.some((field) => body[field] === "")) {
+      const error = new Error("Fields cannot be empty");
+      error.statusCode = 400;
+      throw error;
+    }
+    if (total_seats !== void 0 && (!Number.isInteger(total_seats) || total_seats <= 0)) {
+      const error = new Error("total_seats must be greater than 0");
+      error.statusCode = 400;
+      throw error;
+    }
+    if (price !== void 0 && (typeof price !== "number" || price < 0)) {
+      const error = new Error("price must be 0 or greater");
+      error.statusCode = 400;
+      throw error;
+    }
+    const result = await eventService.updateEvent(id, req.user.id, body);
     res.status(200).json({
       success: true,
       message: "Event updated successfully",
       data: result
     });
   } catch (error) {
-    res.send({
-      success: false,
-      message: error instanceof Error ? error.message : "Something went wrong",
-      data: error
-    });
+    next(error);
   }
 };
 var getAllEvents2 = async (req, res, next) => {
   try {
-    const result = await eventService.getAllEvents(req.query.search);
+    const search = typeof req.query.search === "string" ? req.query.search : void 0;
+    const result = await eventService.getAllEvents(search);
     res.status(200).json({
       success: true,
       message: "Events retrieved successfully",
       data: result
     });
   } catch (error) {
-    res.send({
-      success: false,
-      message: error instanceof Error ? error.message : "Something went wrong",
-      data: error
-    });
+    next(error);
   }
 };
 var getEventById2 = async (req, res, next) => {
   try {
-    const numeric = Number(req.params.id);
-    if (!Number.isInteger(numeric) || numeric <= 0) {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
       const error = new Error("Invalid event id");
       error.statusCode = 400;
       throw error;
     }
-    const id = req.params.id;
     const result = await eventService.getEventById(id);
     res.status(200).json({
       success: true,
@@ -664,34 +710,25 @@ var getEventById2 = async (req, res, next) => {
       data: result
     });
   } catch (error) {
-    res.send({
-      success: false,
-      message: error instanceof Error ? error.message : "Something went wrong",
-      data: error
-    });
+    next(error);
   }
 };
 var deleteEvent2 = async (req, res, next) => {
   try {
-    const id = req.params.id;
-    const numeric = Number(req.params.id);
-    if (!Number.isInteger(numeric) || numeric <= 0) {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
       const error = new Error("Invalid event id");
       error.statusCode = 400;
       throw error;
     }
-    const result = await eventService.deleteEvent(id);
+    await eventService.deleteEvent(id, req.user.id);
     res.status(200).json({
       success: true,
       message: "Event deleted successfully",
       data: null
     });
   } catch (error) {
-    res.send({
-      success: false,
-      message: error instanceof Error ? error.message : "Something went wrong",
-      data: error
-    });
+    next(error);
   }
 };
 var eventController = {
@@ -703,7 +740,7 @@ var eventController = {
 };
 
 // src/modules/event/event.route.ts
-var eventRoute = (0, import_express2.Router)();
+var eventRoute = Router2();
 eventRoute.post("/", authMiddleware.verifyToken, authMiddleware.authorizedRoles("organizer"), eventController.createEvent);
 eventRoute.get("/", eventController.getAllEvents);
 eventRoute.get("/:id", eventController.getEventById);
@@ -712,45 +749,57 @@ eventRoute.delete("/:id", authMiddleware.verifyToken, eventController.deleteEven
 var event_route_default = eventRoute;
 
 // src/modules/booking/booking.route.ts
-var import_express3 = require("express");
+import { Router as Router3 } from "express";
 
 // src/modules/booking/booking.service.ts
 var createBooking = async (payload, userId) => {
   const client = await pool.connect();
   const { event_id, tickets_booked } = payload;
-  await client.query("BEGIN");
-  const eventResult = await client.query("SELECT * FROM events WHERE id=$1 FOR UPDATE", [event_id]);
-  const event = eventResult.rows[0];
-  if (!event) {
-    const error = new Error("Event not found");
-    error.statusCode = 404;
+  try {
+    await client.query("BEGIN");
+    const eventResult = await client.query("SELECT * FROM events WHERE id=$1 FOR UPDATE", [event_id]);
+    const event = eventResult.rows[0];
+    if (!event) {
+      const error = new Error("Event not found");
+      error.statusCode = 404;
+      throw error;
+    }
+    if (event.organizer_id === userId) {
+      const error = new Error("Organizers cannot book their own events");
+      error.statusCode = 403;
+      throw error;
+    }
+    if (new Date(event.date) <= /* @__PURE__ */ new Date()) {
+      const error = new Error("Event has already passed");
+      error.statusCode = 400;
+      throw error;
+    }
+    if (event.available_seats < tickets_booked) {
+      const error = new Error("Insufficient available seats for this event");
+      error.statusCode = 400;
+      throw error;
+    }
+    const totalPrice = Number(event.price) * tickets_booked;
+    await client.query(
+      "UPDATE events SET  available_seats=available_seats -$1 , updated_at=NOW() WHERE id=$2",
+      [tickets_booked, event.id]
+    );
+    const result = await client.query(
+      `INSERT INTO bookings(event_id, attendee_id, tickets_booked,total_price) VALUES($1,$2,$3,$4) RETURNING *`,
+      [event.id, userId, tickets_booked, totalPrice]
+    );
+    await client.query("COMMIT");
+    return result.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
     throw error;
+  } finally {
+    client.release();
   }
-  if (new Date(event.date) <= /* @__PURE__ */ new Date()) {
-    const error = new Error("Event has already passed");
-    error.statusCode = 400;
-    throw error;
-  }
-  if (event.available_seats < tickets_booked) {
-    const error = new Error("Insufficient available seats for this event");
-    error.statusCode = 400;
-    throw error;
-  }
-  const totalPrice = Number(event.price) * tickets_booked;
-  await client.query(
-    "UPDATE events SET  available_seats=available_seats -$1 , updated_at=NOW() WHERE id=$2",
-    [tickets_booked, event.id]
-  );
-  const result = await client.query(
-    `INSERT INTO bookings(event_id, attendee_id, tickets_booked,total_price) VALUES($1,$2,$3,$4) RETURNING *`,
-    [event.id, userId, tickets_booked, totalPrice]
-  );
-  await client.query("COMMIT");
-  return result.rows[0];
 };
 var getMyBooking = async (userId) => {
   const result = await pool.query(
-    `SELECT b.id,b.tickets_booked,b.total_price,b.status,b.created_at,e.id As event_id, e.title, e.date,e.location FROM bookings b JOIN events e ON e.id=b.event_id WHERE b.attendee_id=$1 ORDER BY b.created_at DESC)`,
+    `SELECT b.id,b.tickets_booked,b.total_price,b.status,b.created_at,e.id As event_id, e.title, e.date,e.location FROM bookings b JOIN events e ON e.id=b.event_id WHERE b.attendee_id=$1 ORDER BY b.created_at DESC`,
     [userId]
   );
   return result.rows.map((row) => ({
@@ -767,7 +816,7 @@ var getMyBooking = async (userId) => {
     created_at: row.created_at
   }));
 };
-var cancelBooking = async (bookingId) => {
+var cancelBooking = async (bookingId, userId) => {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -779,6 +828,11 @@ var cancelBooking = async (bookingId) => {
     if (!booking) {
       const error = new Error("Booking not found");
       error.statusCode = 404;
+      throw error;
+    }
+    if (booking.attendee_id !== userId) {
+      const error = new Error("Forbidden");
+      error.statusCode = 403;
       throw error;
     }
     if (booking.status === "cancelled") {
@@ -818,87 +872,54 @@ var bookingService = {
 // src/modules/booking/booking.controller.ts
 var createBooking2 = async (req, res, next) => {
   try {
-    const user = req.user;
-    const { event_id, tickets_booked } = req.body;
-    const eventResult = await pool.query(
-      "SELECT organizer_id FROM events WHERE id = $1",
-      [event_id]
-    );
-    const event = eventResult.rows[0];
-    if (!event) {
-      const error = new Error("Event not found");
-      error.statusCode = 404;
+    const { event_id, tickets_booked } = req.body ?? {};
+    if (!Number.isInteger(event_id) || event_id <= 0) {
+      const error = new Error("event_id must be a positive integer");
+      error.statusCode = 400;
       throw error;
     }
-    if (event.organizer_id === user.id) {
-      const error = new Error("Organizers cannot book their own events");
-      error.statusCode = 403;
+    if (!Number.isInteger(tickets_booked) || tickets_booked <= 0) {
+      const error = new Error("tickets_booked must be greater than 0");
+      error.statusCode = 400;
       throw error;
     }
     const booking = await bookingService.createBooking(
-      req.body,
-      user.id
+      { event_id, tickets_booked },
+      req.user.id
     );
     res.status(201).json({
       success: true,
-      message: "Booking created successfully",
+      message: "Tickets booked successfully",
       data: booking
     });
   } catch (error) {
-    res.send({
-      success: false,
-      message: error instanceof Error ? error.message : "Something went wrong",
-      data: error
-    });
+    next(error);
   }
 };
-var getMyBooking2 = async (req, res) => {
+var getMyBooking2 = async (req, res, next) => {
   try {
+    const bookings = await bookingService.getMyBooking(req.user.id);
+    res.status(200).json({ success: true, message: "Bookings retrieved successfully", data: bookings });
   } catch (error) {
-    res.send({
-      success: false,
-      message: error instanceof Error ? error.message : "Something went wrong",
-      data: error
-    });
+    next(error);
   }
 };
-var cancelBooking2 = async (req, res) => {
+var cancelBooking2 = async (req, res, next) => {
   try {
-    const numeric = Number(req.params.id);
-    if (!Number.isInteger(numeric) || numeric <= 0) {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
       const error = new Error("Invalid booking id");
       error.statusCode = 400;
       throw error;
     }
-    const user = req.user;
-    const bookingId = String(numeric);
-    const bookingResult = await pool.query(
-      "SELECT attendee_id FROM bookings WHERE id = $1",
-      [bookingId]
-    );
-    const booking = bookingResult.rows[0];
-    if (!booking) {
-      const error = new Error("Booking not found");
-      error.statusCode = 404;
-      throw error;
-    }
-    if (booking.attendee_id !== user.id) {
-      const error = new Error("Forbidden");
-      error.statusCode = 403;
-      throw error;
-    }
-    const cancelled = await bookingService.cancelBooking(bookingId);
+    const cancelled = await bookingService.cancelBooking(id, req.user.id);
     res.status(200).json({
       success: true,
       message: "Booking cancelled successfully",
       data: cancelled
     });
   } catch (error) {
-    res.send({
-      success: false,
-      message: error instanceof Error ? error.message : "Something went wrong",
-      data: error
-    });
+    next(error);
   }
 };
 var bookingController = {
@@ -908,20 +929,49 @@ var bookingController = {
 };
 
 // src/modules/booking/booking.route.ts
-var bookingRoute = (0, import_express3.Router)();
+var bookingRoute = Router3();
 bookingRoute.post("/", authMiddleware.verifyToken, authMiddleware.authorizedRoles("attendee", "organizer"), bookingController.createBooking);
 bookingRoute.get("/", authMiddleware.verifyToken, bookingController.getMyBooking);
 bookingRoute.patch("/:id/cancel", authMiddleware.verifyToken, bookingController.cancelBooking);
 var booking_route_default = bookingRoute;
 
+// src/middleware/error.middleware.ts
+var globalErrorHandler = (err, req, res, next) => {
+  let statusCode = err.statusCode ?? 500;
+  let message = err.message || "Internal Server Error";
+  if (err.code === "23505") {
+    statusCode = 409;
+    message = "Email already registered";
+  }
+  if (statusCode === 500) {
+    message = "Internal Server Error";
+  }
+  res.status(statusCode).json({
+    success: false,
+    message
+  });
+};
+var error_middleware_default = globalErrorHandler;
+
 // src/app.ts
-var app = (0, import_express4.default)();
-app.use(import_express4.default.json());
-app.use((0, import_cors.default)({ origin: "http://localhost:3000" }));
-app.use(import_express4.default.urlencoded({ extended: true }));
+var app = express();
+app.use(cors({ origin: "http://localhost:3000" }));
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 app.use("/api/v1/auth", auth_route_default);
 app.use("/api/v1/events", event_route_default);
 app.use("/api/v1/bookings", booking_route_default);
+app.get("/", (req, res) => {
+  res.status(200).json({ success: true, message: "EventHive API is running" });
+});
+app.use((req, res) => {
+  res.status(404).json({
+    success: false,
+    message: "Route not found",
+    data: null
+  });
+});
+app.use(error_middleware_default);
 var app_default = app;
 
 // src/config/initDb.ts
