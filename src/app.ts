@@ -14,7 +14,9 @@ app.use("/api/v1/events",eventRoute);
 app.use("/api/v1/bookings",bookingRoute);
 
 //root route
-
+app.get("/", (req, res) => {
+  res.status(200).json({ success: true, message: "EventHive API is running" });
+});
 app.use((req,res)=>{
     res.status(404).json({
         success:false,

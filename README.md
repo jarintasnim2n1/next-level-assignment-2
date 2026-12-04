@@ -1,70 +1,124 @@
-# Project overview
+# EventHive
 
-Project Name: EventHive
+## Project Overview
 
-EventHive is a backend Role based REST API for managing events and booking tickets. here 2 roles "organizer" and "attendee". Organizer can create and manage their own events . Attendee can browse and search events , book tickets and manage their bookings.Every event has a fixed capacity. when a ticket is booked , the available seat count is checked and reduced automatically and the total price is calculated from the ticket price. if a booking is cancelled the seats are returned to the event. access control is managed by using JWT authentication.
+EventHive is a role-based REST API for managing events and booking tickets. It has two roles: `organizer` and `attendee`. Organizers can create and manage their own events. Attendees can browse and search events, book tickets and manage their bookings. Organizers can also book other organizers' events, but not their own.
 
-# Important Links
+Every event has a fixed capacity. When tickets are booked, the available seat count is checked and reduced, and the total price is calculated from the ticket price. When a booking is cancelled, the seats are returned to the event. Access control uses JWT authentication.
 
-Live Deployment: https://event-hive-nine-pied.vercel.app/
+## Important Links
 
-GitHub Repository: https://github.com/jarintasnim2n1/next-level-assignment-2
+- Live Deployment: https://event-hive-nine-pied.vercel.app/
+- GitHub Repository: https://github.com/jarintasnim2n1/next-level-assignment-2
+- Interview Video: https://drive.google.com/drive/folders/1Qcx7k5vjJXAProGqinamsfm0IOo9OKO7?usp=drive_link
 
-Interview Video: https://drive.google.com/drive/folders/1Qcx7k5vjJXAProGqinamsfm0IOo9OKO7?usp=drive_link
+## Tech Stack
 
-# SETUP INSTRUCTION
+- Node.js, Express, TypeScript
+- PostgreSQL (raw SQL with `pg`)
+- JWT (`jsonwebtoken`) and `bcryptjs`
 
-1. Clone and install
+## Setup Instructions
+
+### 1. Clone and install
 
 ```bash
 git clone https://github.com/jarintasnim2n1/next-level-assignment-2.git
-
-cd eventhive
-
+cd next-level-assignment-2
 npm install
 ```
 
-2. Environment variables
+### 2. Environment variables
 
-Create a .env file in the project root
+Copy the example file and fill in your own values:
 
 ```bash
 cp .env.example .env
 ```
 
-.env.example:
-
 ```env
 PORT=5000
 DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE?sslmode=require
 JWT_SECRET=your_jwt_secret
-JWT_EXPIRES_IN=7d
 ```
 
-3. Run the project
+### 3. Build and run
 
 ```bash
 npm run build
+npm start
 ```
 
-# API Endpoints
+## API Endpoints
 
-1.POST - /api/v1/auth/register (public)
+Base URL: `https://event-hive-nine-pied.vercel.app`
 
-2.POST - /api/v1/auth/login (public)
+Protected routes need the header `Authorization: Bearer <JWT_TOKEN>` (or `Authorization: <JWT_TOKEN>`).
 
-3.POST - /api/v1/events (organizer only)
+### Authentication
 
-4.GET  - /api/v1/events (public)
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| POST | `/api/v1/auth/signup` | Public | Register a user (default role: `attendee`) |
+| POST | `/api/v1/auth/login` | Public | Log in and receive a JWT |
 
-5.GET  - /api/v1/events/:id (public)
+### Events
 
-6.PATCH - /api/v1/events/:id (organizer who created the event)
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| POST | `/api/v1/events` | Organizer | Create an event |
+| GET | `/api/v1/events` | Public | List all events, newest first |
+| GET | `/api/v1/events?search=keyword` | Public | Search by title or description |
+| GET | `/api/v1/events/:id` | Public | Get one event with its organizer |
+| PATCH | `/api/v1/events/:id` | Organizer who created it | Update an event |
+| DELETE | `/api/v1/events/:id` | Organizer who created it | Delete an event with no confirmed bookings |
 
-7.DELETE- /api/v1/events/:id (organizer who created the event)
+### Bookings
 
-8.POST - /api/v1/bookings (Attendee or organizer)
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| POST | `/api/v1/bookings` | Logged-in user, not the event's organizer | Book tickets |
+| GET | `/api/v1/bookings` | Logged-in user | View own bookings |
+| PATCH | `/api/v1/bookings/:id/cancel` | Booking owner | Cancel a booking |
 
-9.GET - /api/v1/bookings (any authenticated user)
+## Request Body Examples
 
-10.PATCH - /api/v1/bookings/:id/cancel (owner of the booking)
+Signup (`POST /api/v1/auth/signup`):
+
+```json
+{ "name": "Sarah Connor", "email": "sarah@eventhive.com", "password": "secret123", "role": "organizer" }
+```
+
+Create event (`POST /api/v1/events`):
+
+```json
+{
+  "title": "TypeScript Advanced Architecture",
+  "description": "Deep dive into enterprise TS patterns and modular design.",
+  "category": "tech",
+  "date": "2027-01-10T10:00:00.000Z",
+  "location": "Dhaka Tech Hub",
+  "total_seats": 50,
+  "price": 1500.00
+}
+```
+
+Book tickets (`POST /api/v1/bookings`):
+
+```json
+{ "event_id": 1, "tickets_booked": 2 }
+```
+
+## Response Format
+
+Success:
+
+```json
+{ "success": true, "message": "Event created successfully", "data": {} }
+```
+
+Error:
+
+```json
+{ "success": false, "message": "Event not found" }
+```
